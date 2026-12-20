@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Итоги 2026</title>
+<meta name="claude:search" content="Итоги года в формате сторис: статистика личной переписки за 2026 год — сообщения, голосовые, признания, слова и эмодзи. Похоже на VK и Spotify Wrapped.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16101c;--plum:#3a1240;--coral:#ff6a5c;--butter:#ffe7a0;--mint:#b9f0d2;--rose:#ffc2d6;--bg:#16101c;--fg:#fff7ec;--ac:#ff6a5c}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#0b0710;color:var(--fg);font:400 17px/1.4 Onest,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{position:relative;height:100%;max-width:460px;margin:0 auto;overflow:hidden;background:var(--bg);transition:background .4s}
+#bars{position:absolute;inset:env(safe-area-inset-top,0) 12px auto;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;gap:4px;z-index:3}
+#bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
+#bars i b{display:block;height:100%;width:0;background:var(--fg)}
+#bars i.done b{width:100%}
+#bars i.cur b{animation:fill var(--t,9s) linear forwards}
+.paused #bars i.cur b{animation-play-state:paused}
+@keyframes fill{to{width:100%}}
+.slide{position:absolute;inset:0;padding:calc(env(safe-area-inset-top,0px) + 44px) 26px calc(env(safe-area-inset-bottom,0px) + 28px);display:flex;flex-direction:column;justify-content:center;gap:14px}
+.big{font:800 clamp(56px,19vw,88px)/.95 Unbounded,sans-serif;letter-spacing:-.03em;color:var(--ac)}
+h1,h2{font:500 clamp(22px,6.4vw,28px)/1.15 Unbounded,sans-serif;letter-spacing:-.01em}
+.sub{opacity:.78}.row{display:flex;gap:12px}.row>div{flex:1}
+.num{font:800 40px/1 Unbounded,sans-serif;color:var(--ac)}
+.lab{font-size:14px;opacity:.75;margin-top:4px}
+.split{display:flex;height:64px;border-radius:14px;overflow:hidden;font:500 15px/64px Unbounded}
+.split span{padding:0 14px;white-space:nowrap;overflow:hidden;color:var(--ink)}
+.chart{display:flex;align-items:flex-end;gap:3px;height:150px}
+.chart div{flex:1;border-radius:3px 3px 0 0;background:var(--ac);min-height:3px}
+.chart div.dim{opacity:.45}
+.axis{display:flex;gap:3px;font-size:11px;opacity:.65}.axis span{flex:1;text-align:center}
+.chip{display:inline-block;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14);margin:0 6px 8px 0;font-size:15px}
+.chip b{color:var(--ac);font-weight:600}
+.tap{position:absolute;inset:0;display:flex;z-index:2}.tap div{flex:1}.tap div:first-child{flex:.35}
+.hint{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:0;right:0;text-align:center;font-size:12px;opacity:.5;z-index:3;pointer-events:none}
+button.again{all:unset;cursor:pointer;padding:12px 20px;border-radius:99px;background:var(--ac);color:var(--ink);font:600 16px Onest;align-self:flex-start;position:relative;z-index:4}
+:focus-visible{outline:3px solid var(--butter);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){#bars i.cur b{animation-duration:.01s!important}#app{transition:none}}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"><div id="bars"></div><div id="stage"></div><div class="tap"><div id="prev" aria-label="Назад"></div><div id="next" aria-label="Дальше"></div></div><div class="hint">тап — дальше, удержание — пауза</div></div>
+<script>
+const $=s=>document.querySelector(s), F=n=>Math.round(n).toLocaleString('ru'), MN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], MS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+const dur=s=>{const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h} ч ${m} мин`:`${m} мин`};
+const pal=[['#16101c','#ff6a5c'],['#3a1240','#ffe7a0'],['#ffe7a0','#b3243b'],['#0f2a2a','#b9f0d2'],['#ff6a5c','#16101c'],['#2a1030','#ffc2d6'],['#b9f0d2','#3a1240'],['#16101c','#ffe7a0'],['#3a1240','#ff6a5c']];
+let D,i=-1,S=[];
+const pct=(a,b)=>Math.round(a/(a+b)*100);
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;build();go(0)}).catch(()=>{$('#stage').innerHTML='<div class="slide"><h1>Нет данных</h1><p class="sub">Рядом с index.html должен лежать data.json. Откройте сайт через GitHub Pages или локальный сервер (python -m http.server).</p></div>'});
+function build(){
+ const [a,b]=D.names, p=D.per, k=D.kinds, L=D.love, mx=Math.max(...D.hours), pk=D.hours.indexOf(mx);
+ const mt=D.months[0].map((v,j)=>v+D.months[1][j]), mm=mt.indexOf(Math.max(...mt));
+ const bd=new Date(D.busiest.date), nm=Math.max(...D.words[a].slice(0,1).map(x=>x[1]));
+ S=[
+ ()=>`<div class="slide"><p class="sub">Итоги ${D.first.slice(0,4)}</p><div class="big" data-n="${D.total}">0</div><h1>сообщений между вами за год</h1><p class="sub">${D.span_days} дней, в среднем ${String(D.avg_day).replace('.',',')} в день</p></div>`,
+ ()=>`<div class="slide"><h2>Кто больше писал</h2><div class="split"><span style="background:var(--ac);width:${pct(p[a],p[b])}%">${a}</span><span style="background:var(--fg);flex:1">${b}</span></div><div class="row"><div><div class="num" data-n="${p[a]}">0</div><div class="lab">${a}</div></div><div><div class="num" data-n="${p[b]}">0</div><div class="lab">${b}</div></div></div><p class="sub">Текстов: ${F(k.text[a])} и ${F(k.text[b])}. Длиннее всех — сообщение на ${F(Math.max(D.longest[a],D.longest[b]))} знаков.</p></div>`,
+ ()=>`<div class="slide"><h2>Вы писали друг другу</h2><div class="big" data-n="${D.active_days}">0</div><h1>дней из ${D.span_days}</h1><p>Самая длинная серия без пропусков — <b>${D.streak} дн.</b></p><p>Рекорд дня: <b>${bd.getDate()} ${MN[bd.getMonth()]}</b>, ${F(D.busiest.n)} сообщений.</p></div>`,
+ ()=>`<div class="slide"><h2>Самый разговорчивый месяц — ${MS[mm].toLowerCase()}</h2><div class="chart">${mt.map((v,j)=>`<div class="${j==mm?'':'dim'}" style="height:${v/mt[mm]*100}%"></div>`).join('')}</div><div class="axis">${MS.map(x=>`<span>${x.slice(0,3)}</span>`).join('')}</div><p class="sub">${F(mt[mm])} сообщений за месяц.</p></div>`,
+ ()=>`<div class="slide"><h2>Когда вы на связи</h2><div class="chart">${D.hours.map((v,j)=>`<div class="${j==pk?'':'dim'}" style="height:${v/mx*100}%"></div>`).join('')}</div><div class="axis">${D.hours.map((_,j)=>`<span>${j%6?'':j}</span>`).join('')}</div><h1>Пик — в ${pk}:00</h1><p class="sub">Ночью, с 00:00 до 5:00: ${F(D.night[a])} у ${a} и ${F(D.night[b])} у ${b}.</p></div>`,
+ ()=>`<div class="slide"><h2>Голос, кружки и фото</h2><div class="row"><div><div class="num" data-n="${k.voice[a]+k.voice[b]}">0</div><div class="lab">голосовых, ${dur(D.voice_sec[a]+D.voice_sec[b])} вживую</div></div><div><div class="num" data-n="${k.circle[a]+k.circle[b]}">0</div><div class="lab">кружков</div></div></div><div class="row"><div><div class="num" data-n="${k.photo[a]+k.photo[b]}">0</div><div class="lab">фото</div></div><div><div class="num" data-n="${k.sticker[a]+k.sticker[b]}">0</div><div class="lab">стикеров</div></div></div><p class="sub">Голосовых больше у ${k.voice[b]>k.voice[a]?b:a}: ${F(Math.max(k.voice[a],k.voice[b]))}.</p></div>`,
+ ()=>`<div class="slide"><h2>«Я тебя люблю»</h2><div class="big" data-n="${L['Я тебя люблю'][a]+L['Я тебя люблю'][b]}">0</div><p>${a}: <b>${L['Я тебя люблю'][a]}</b>, ${b}: <b>${L['Я тебя люблю'][b]}</b></p><p class="sub">А слово «люблю» в любой форме прозвучало ${F(L['люблю (всего)'][a]+L['люблю (всего)'][b])} раз.</p><div><span class="chip">скучаю <b>${L['скучаю'][a]+L['скучаю'][b]}</b></span><span class="chip">целую <b>${L['целую'][a]+L['целую'][b]}</b></span><span class="chip">спокойной ночи <b>${L['спокойной ночи'][a]+L['спокойной ночи'][b]}</b></span></div></div>`,
+ ()=>`<div class="slide"><h2>Как вы друг друга называли</h2>${Object.entries(D.pet).map(([w,v])=>`<div class="row"><div><div class="num" data-n="${v[a]+v[b]}">0</div></div><div style="flex:2;align-self:center"><b>${w}</b><div class="lab">${a}: ${v[a]} · ${b}: ${v[b]}</div></div></div>`).join('')}</div>`,
+ ()=>`<div class="slide"><h2>Любимые слова</h2>${[a,b].map(n=>`<p class="sub">${n}</p><div>${D.words[n].slice(0,6).map(([w,c])=>`<span class="chip">${w} <b>${c}</b></span>`).join('')}</div>`).join('')}<p class="sub">«Ахах» и его родня: ${F(L['ахах'][a])} у ${a} и ${F(L['ахах'][b])} у ${b}.</p></div>`,
+ ()=>`<div class="slide"><h2>Эмодзи и реакции</h2><div class="big">${D.reactions[0][0]}</div><h1>${F(D.reactions[0][1])} раз вы ставили это сердечко на сообщения друг друга</h1><div>${[a,b].map(n=>D.emoji[n].slice(0,3).map(([e,c])=>`<span class="chip">${e} <b>${c}</b></span>`).join('')).join('')}</div></div>`,
+ ()=>`<div class="slide"><h2>Кто пишет первым</h2><div class="split"><span style="background:var(--ac);width:${pct(D.starter[a],D.starter[b])}%">${a}</span><span style="background:var(--fg);flex:1">${b}</span></div><p>Начинал день: ${a} — <b>${D.starter[a]}</b>, ${b} — <b>${D.starter[b]}</b>.</p><p>Обычно отвечаете за <b>${Math.max(D.reply_med[a],D.reply_med[b])} сек.</b> (медиана) — это почти мгновенно.</p></div>`,
+ ()=>`<div class="slide"><h1>${a} + ${b}</h1><div class="num" data-n="${D.total}">0</div><p class="sub">сообщений за ${D.first.slice(0,4)} год. Спасибо, что вы есть друг у друга.</p><button class="again" onclick="go(0)">Смотреть заново</button></div>`
+ ];
+ $('#bars').innerHTML=S.map(()=>'<i><b></b></i>').join('');
+}
+let tm;
+function go(n){
+ if(n<0)n=0; if(n>=S.length){n=S.length-1}
+ i=n; const [bg,ac]=pal[n%pal.length], dk=['#ffe7a0','#b9f0d2','#ff6a5c'].includes(bg);
+ const app=$('#app'); app.style.setProperty('--bg',bg); app.style.setProperty('--ac',ac); app.style.setProperty('--fg',dk?'#16101c':'#fff7ec');
+ $('#stage').innerHTML=S[n]();
+ [...$('#bars').children].forEach((el,j)=>{el.className=j<n?'done':j==n?'cur':'';el.style.setProperty('--t','9s');if(j==n){el.querySelector('b').style.animation='none';void el.offsetWidth;el.querySelector('b').style.animation=''}});
+ document.querySelectorAll('[data-n]').forEach(el=>{const t=+el.dataset.n,s=performance.now(),r=matchMedia('(prefers-reduced-motion:reduce)').matches;(function f(now){const x=r?1:Math.min(1,(now-s)/1100);el.textContent=F(t*(1-Math.pow(1-x,3)));if(x<1)requestAnimationFrame(f)})(s)});
+ clearTimeout(tm); if(n<S.length-1) tm=setTimeout(()=>go(i+1),9000);
+}
+$('#next').onclick=()=>go(i+1); $('#prev').onclick=()=>go(i-1);
+addEventListener('keydown',e=>{if(e.key=='ArrowRight'||e.key==' ')go(i+1);if(e.key=='ArrowLeft')go(i-1)});
+let hold;const app=$('#app');
+app.addEventListener('pointerdown',()=>{hold=setTimeout(()=>{app.classList.add('paused');clearTimeout(tm)},250)});
+['pointerup','pointercancel'].forEach(ev=>app.addEventListener(ev,()=>{clearTimeout(hold);if(app.classList.contains('paused')){app.classList.remove('paused');go(i)}}));
+</script>
+</body>
+</html>
